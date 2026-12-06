@@ -1,0 +1,5 @@
+{
+  "headers": [
+    { "source": "/models/(.*)", "headers": [{ "key": "Content-Type", "value": "model/gltf-binary" }, { "key": "Cache-Control", "value": "public, max-age=86400" }] }
+  ]
+}

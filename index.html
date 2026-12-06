@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Gema — An echo of our heritage</title>
+  <meta name="description" content="Discover the sape, sompoton and rebana ubi in a small interactive gallery of Malaysian instruments.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='5' fill='%23c9a24b'/%3E%3Ccircle cx='16' cy='16' r='12' fill='none' stroke='%23c9a24b'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <script type="importmap">
+    {"imports":{"three":"./vendor/three.module.js","three/addons/":"./vendor/addons/"}}
+  </script>
+</head>
+<body>
+  <a class="skip" href="#alat">Skip to the instruments</a>
+  <header class="top">
+    <a class="brand" href="#" aria-label="Gema home"><span aria-hidden="true">◎</span> Gema</a>
+    <span class="header-note">A living heritage, an enduring echo.</span>
+    <a href="#alat">The collection</a>
+  </header>
+  <main>
+    <section class="intro" aria-labelledby="title">
+      <p class="eyebrow">A small gallery of Malaysian sound</p>
+      <h1 id="title">Gema<span>An echo of our heritage.</span></h1>
+      <p>Wood, bamboo, gourd and hide. Three instruments, shaped by hand<br class="desktop-break"> and carried through generations. Come a little closer.</p>
+      <div class="ornament" aria-hidden="true"><span>◇</span></div>
+    </section>
+    <section id="alat" class="collection" aria-labelledby="collection-title">
+      <div class="collection-heading">
+        <h2 id="collection-title">The collection</h2>
+        <p>Choose an instrument to explore its form and hear its voice.</p>
+      </div>
+      <ul id="gallery" class="gallery"></ul>
+      <p id="app-status" class="status" role="status"></p>
+    </section>
+    <section class="museum-note" aria-label="About this gallery">
+      <span class="seal" aria-hidden="true">G</span>
+      <p><strong>Made by hand. Remembered by sound.</strong> <em>Gema</em> means echo. This small collection celebrates the people, materials and traditions behind three Malaysian instruments.</p>
+      <p class="making">Research-led reference images, brought into 3D with <a href="https://hi3d.ai" target="_blank" rel="noopener">Hi3D</a>. Sound sources and licences accompany each instrument.</p>
+    </section>
+  </main>
+  <footer><span>Gema · Team The Minions</span><span>ATOX × Hi3D Workshop · December 2026</span></footer>
+
+  <dialog id="detail" aria-labelledby="detail-name">
+    <div class="detail-top"><a class="brand" href="#alat">◎ Gema</a><button id="back" type="button">Back to the gallery <span aria-hidden="true">Esc</span></button></div>
+    <div class="detail-layout">
+      <div class="detail-display">
+        <div id="detail-model" class="model-view" tabindex="0" aria-label="3D instrument. Drag to rotate, scroll or pinch to zoom. Arrow keys turn; plus and minus zoom."></div>
+        <div class="spotlight" aria-hidden="true"></div>
+        <div class="plinth" aria-hidden="true"></div>
+        <div id="notes" class="notes" aria-hidden="true"></div>
+        <p id="model-status" class="model-status" role="status">Loading the 3D model…</p>
+        <p class="model-help">Drag to rotate · Scroll or pinch to zoom</p>
+      </div>
+      <aside class="info-panel">
+        <div id="detail-art" class="detail-art"></div>
+        <p id="detail-region" class="eyebrow"></p>
+        <h2 id="detail-name"></h2>
+        <p id="detail-body"></p>
+        <dl><dt>Materials</dt><dd id="detail-materials"></dd></dl>
+        <button id="play" class="primary" type="button" aria-pressed="false">Listen to the original sample</button>
+        <p id="audio-status" class="status" role="status"></p>
+        <p id="detail-credit" class="credit"></p>
+      </aside>
+    </div>
+    <section class="keyboard" aria-label="Play the instrument">
+      <div class="keyboard-heading"><h3>Make an echo</h3><p id="key-help">Press 1–8 on your keyboard, or tap a key.</p></div>
+      <div id="keys" class="keys"></div>
+      <p class="tuning-note">Pitched excerpts of the sample; an invitation to play, not a traditional tuning.</p>
+    </section>
+  </dialog>
+  <noscript><p class="status">Please enable JavaScript to explore the instruments and play their sounds.</p></noscript>
+  <script src="app.js" defer></script>
+</body>
+</html>

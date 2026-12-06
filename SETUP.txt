@@ -1,0 +1,67 @@
+Gema — museum gallery redesign
+
+Replace index.html, styles.css and app.js in your existing repository.
+Add vendor/addons/controls/OrbitControls.js from this package. It is the
+unmodified official three.js r170 addon, matching your existing three.js.
+Keep your existing vendor files, models, audio and vercel.json.
+The full package already includes them, unchanged.
+
+Folder layout (relative to index.html):
+  index.html
+  styles.css
+  app.js
+  vercel.json
+  models/sape.glb
+  models/sompoton.glb
+  models/rebana-ubi.glb
+  audio/sape.mp3
+  audio/sompoton.mp3
+  audio/rebana-ubi.mp3
+  vendor/three.module.js
+  vendor/addons/controls/OrbitControls.js
+  vendor/addons/loaders/GLTFLoader.js
+  vendor/addons/libs/meshopt_decoder.module.js
+  vendor/addons/environments/RoomEnvironment.js
+  vendor/addons/utils/BufferGeometryUtils.js
+
+Run locally:
+  python3 -m http.server 8000
+Then open http://localhost:8000. Use an HTTP server, not a file:// URL.
+
+Vercel: deploy this folder as a static site. Keep the existing configuration;
+no framework, npm installation or build command is needed. This delivery has
+not been pushed to GitHub or deployed to your Vercel project.
+
+Controls:
+- Open an alcove to inspect its original GLB model.
+- Drag to rotate; scroll or pinch to zoom. Focus the model for arrow-key
+  rotation and +/- zoom. Slow auto-rotation respects reduced-motion settings.
+- Listen plays the original audio sample. Stop, Back, Escape, and leaving
+  the browser tab stop playback.
+- Press 1–8 or tap the piano keys for pitched sample excerpts. Sape and
+  sompoton use major-scale intervals; rebana uses lower/higher drum pitches.
+- Models load when their alcoves approach the viewport; audio loads only
+  after interaction. No new audio or raster artwork is included.
+
+The pitched excerpts are not tuned recordings of individual traditional
+notes. playbackRate changes both pitch and speed. All original sound
+credits, including the synthesised sompoton and stand-in rebana disclosures,
+remain in app.js and in the corresponding detail panels.
+
+Checks:
+- Desktop gallery, all three models, detail panels, numbered keys, sample
+  playback UI, floating notes, Back/Escape, focus return, keyboard rotation.
+- 390px mobile layout, tappable keys and no horizontal overflow.
+- Missing 3D dependencies and missing audio: friendly messages remain visible.
+- node tests/selfcheck.cjs: original asset hashes, credits, GLB headers,
+  eight distinct rates, octave endpoints and audio cleanup.
+- Physical iOS/Android devices and a live Vercel deployment were not tested.
+
+Sources:
+Original project: https://github.com/eyahia1712/gema
+OrbitControls r170: https://github.com/mrdoob/three.js/blob/r170/examples/jsm/controls/OrbitControls.js
+OrbitControls documentation: https://threejs.org/docs/pages/OrbitControls.html
+Web Audio playbackRate: https://developer.mozilla.org/en-US/docs/Web/API/AudioBufferSourceNode/playbackRate
+
+Built by Team The Minions for the ATOX × Hi3D Workshop.
+three.js and OrbitControls: copyright three.js authors, MIT licence.
