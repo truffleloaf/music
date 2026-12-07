@@ -46,6 +46,84 @@ const buffers = new Map();
 const voices = new Set();
 let libraries, detailView, detailViewPromise, current, returnFocus, session = 0, audioEpoch = 0;
 let audioContext, originalVoice, sampleWanted = false, sampleRequest = 0, noteTimer;
+let closingTimer, hasPlayedKey = false, audioBlocked = false;
+const spring = { x: 0, v: 0, frequency: 40, damping: 24 };
+
+function kickSpring(id, index) {
+  spring.frequency = (id === 'sape' ? 70 : id === 'sompoton' ? 38 : 45) + index * 3;
+  spring.damping = 22 + index * 1.5;
+  spring.v = Math.min(65, spring.v + 34 * (1 - index * .045));
+}
+function stepSpring(state, dt) {
+  // Exact damped oscillator solution stays stable even when frames arrive late.
+  const w = Math.sqrt(state.frequency ** 2 - state.damping ** 2);
+  const a = state.x, b = (state.v + state.damping * a) / w;
+  const decay = Math.exp(-state.damping * dt);
+  const c = Math.cos(w * dt), s = Math.sin(w * dt);
+  state.x = Math.max(-.9, Math.min(.9, decay * (a * c + b * s)));
+  state.v = decay * ((b * w - state.damping * a) * c - (a * w + state.damping * b) * s);
+}
+function resetReaction() {
+  spring.x = spring.v = 0;
+  if (!detailView) return;
+  detailView.reaction.position.set(0, 0, 0);
+  detailView.reaction.rotation.set(0, 0, 0);
+  detailView.reaction.scale.setScalar(1);
+}
+function animateReaction(dt) {
+  if (reducedMotion.matches) { resetReaction(); return; }
+  stepSpring(spring, dt);
+  const x = spring.x, group = detailView.reaction;
+  if (current?.id === 'sape') {
+    group.position.x = x * .075;
+    group.rotation.z = x * .025;
+  } else if (current?.id === 'sompoton') {
+    group.scale.setScalar(1 + x * .07);
+  } else {
+    group.position.y = -x * .1;
+    group.scale.set(1 + x * .035, 1 - x * .09, 1 + x * .035);
+  }
+}
+
+// Detail meshes own their GPU resources; cached gallery meshes remain shared.
+function cloneDetailModel(model) {
+  const clone = model.clone(true);
+  clone.traverse(node => {
+    if (!node.isMesh) return;
+    node.geometry = node.geometry.clone();
+    const copy = material => {
+      const result = material.clone();
+      for (const key of Object.keys(result)) {
+        if (result[key]?.isTexture) {
+          result[key] = result[key].clone();
+          result[key].needsUpdate = true;
+        }
+      }
+      return result;
+    };
+    node.material = Array.isArray(node.material) ? node.material.map(copy) : copy(node.material);
+  });
+  return clone;
+}
+function clearDetailModel() {
+  if (!detailView) return;
+  const disposed = new Set();
+  const dispose = resource => {
+    if (!resource || disposed.has(resource)) return;
+    resource.dispose(); disposed.add(resource);
+  };
+  detailView.reaction.traverse(node => {
+    if (!node.isMesh) return;
+    dispose(node.geometry);
+    for (const material of [].concat(node.material)) {
+      for (const value of Object.values(material)) if (value?.isTexture) dispose(value);
+      dispose(material);
+    }
+  });
+  detailView.reaction.clear();
+  detailView.renderer.renderLists.dispose();
+  resetReaction();
+}
 
 // These are illustrative motifs, not reproductions of a community's sacred patterns.
 function artwork(id) {
@@ -102,6 +180,8 @@ async function createView(container, status, interactive) {
   camera.position.set(0, .12, 5.8);
   const holder = new THREE.Group();
   scene.add(holder);
+  const reaction = new THREE.Group();
+  if (interactive) holder.add(reaction);
   const controls = interactive ? new OrbitControls(camera, renderer.domElement) : null;
   if (controls) {
     controls.enableDamping = true;
@@ -112,7 +192,7 @@ async function createView(container, status, interactive) {
     controls.minPolarAngle = .2;
     controls.maxPolarAngle = Math.PI - .2;
   }
-  const view = { renderer, scene, camera, holder, controls, container, status, visible: true, failed: false };
+  const view = { renderer, scene, camera, holder, reaction, controls, container, status, visible: true, failed: false };
   const resize = () => {
     const { width, height } = container.getBoundingClientRect();
     if (!width || !height) return;
@@ -190,7 +270,9 @@ function frame(now) {
   for (const view of views) {
     if (view.failed || !view.visible || (view.controls ? !dialog.open : dialog.open)) continue;
     if (view.controls) {
-      view.controls.autoRotate = !reducedMotion.matches;
+      // Spin belongs to the model, so dragging and key reactions never interrupt it.
+      view.holder.rotation.y += delta * .1;
+      animateReaction(delta);
       view.controls.update(delta);
     }
     view.renderer.render(view.scene, view.camera);
@@ -199,10 +281,16 @@ function frame(now) {
 requestAnimationFrame(frame);
 
 async function openDetail(inst) {
-  if (dialog.open && current === inst) return;
+  if (dialog.open && current === inst && !closingTimer) return;
+  clearTimeout(closingTimer); closingTimer = null;
+  dialog.classList.remove('is-closing');
+  const switching = dialog.open;
   const opening = ++session;
   stopAudio();
+  clearDetailModel();
   current = inst;
+  dialog.dataset.instrument = inst.id;
+  $('#key-help').hidden = hasPlayedKey;
   if (!dialog.open) returnFocus = document.activeElement;
   $('#detail-name').textContent = inst.name;
   $('#detail-region').textContent = `${inst.region} · ${inst.people}`;
@@ -217,32 +305,47 @@ async function openDetail(inst) {
   $('#keys').innerHTML = labels.map((label, index) => `<button class="key" type="button" data-note="${index}" aria-label="Key ${index + 1}, ${inst.id === 'rebana-ubi' ? 'drum hit ' + (index + 1) : label}">${index + 1}<small>${label}</small></button>`).join('');
   if (!dialog.open) dialog.showModal();
   document.body.style.overflow = 'hidden';
-  $('#back').focus();
+  if (!switching) $('#back').focus();
   try {
     detailViewPromise ||= createView($('#detail-model'), $('#model-status'), true).catch(error => { detailViewPromise = null; throw error; });
     detailView = await detailViewPromise;
     if (opening !== session) return;
-    detailView.holder.clear();
-    detailView.camera.position.set(0, .12, 5.8);
-    detailView.controls.target.set(0, 0, 0);
-    detailView.controls.update();
     const model = await loadModel(inst);
     if (opening !== session || !dialog.open) return;
-    detailView.holder.add(model.clone(true));
+    detailView.reaction.add(cloneDetailModel(model));
     $('#model-status').textContent = detailView.failed ? '3D is unavailable. Reload to try again; you can still play the sounds.' : '';
   } catch {
     if (opening === session) $('#model-status').textContent = 'We couldn’t open this 3D model. You can still read its story and play its sounds. Try reloading.';
   }
 }
 function closeDetail() {
-  if (!dialog.open) return;
+  if (!dialog.open || closingTimer) return;
   session++;
   stopAudio();
-  dialog.close();
-  current = null;
-  document.body.style.overflow = '';
-  returnFocus?.focus({ preventScroll: true });
+  dialog.classList.add('is-closing');
+  const finish = () => {
+    closingTimer = null;
+    clearDetailModel();
+    dialog.close();
+    dialog.classList.remove('is-closing');
+    current = null;
+    document.body.style.overflow = '';
+    returnFocus?.focus({ preventScroll: true });
+  };
+  if (reducedMotion.matches) finish();
+  else closingTimer = setTimeout(finish, 200);
 }
+function switchInstrument(direction) {
+  if (!current || closingTimer) return;
+  const focusedNote = document.activeElement?.dataset.note;
+  const index = INSTRUMENTS.indexOf(current);
+  const inst = INSTRUMENTS[(index + direction + INSTRUMENTS.length) % INSTRUMENTS.length];
+  history.replaceState(null, '', '#' + inst.id);
+  openDetail(inst);
+  if (focusedNote !== undefined) $(`[data-note="${focusedNote}"]`)?.focus({ preventScroll: true });
+}
+$('#previous').addEventListener('click', () => switchInstrument(-1));
+$('#next').addEventListener('click', () => switchInstrument(1));
 function goBack() {
   history.replaceState(null, '', '#alat');
   closeDetail();
@@ -282,10 +385,23 @@ async function unlockAudio() {
   const AudioContext = window.AudioContext || window.webkitAudioContext;
   if (!AudioContext) throw new Error('Web Audio unavailable');
   audioContext ||= new AudioContext();
-  if (audioContext.state !== 'running') await audioContext.resume();
+  if (audioContext.state !== 'running') {
+    audioBlocked = true;
+    $('#audio-status').textContent = 'Tap anywhere to enable sound';
+    let timer;
+    try {
+      await Promise.race([
+        audioContext.resume(),
+        new Promise((_, reject) => { timer = setTimeout(() => reject(new Error('Audio blocked')), 1200); })
+      ]);
+    } finally { clearTimeout(timer); }
+  }
   if (audioContext.state !== 'running') throw new Error('Audio blocked');
+  audioBlocked = false;
 }
 function emitNote() {
+  if (reducedMotion.matches || !dialog.open || closingTimer) return;
+  if ($('#notes').children.length >= 12) $('#notes').firstElementChild.remove();
   const note = document.createElement('span');
   note.className = 'music-note';
   note.textContent = Math.random() > .5 ? '♪' : '♫';
@@ -338,8 +454,19 @@ function stopAudio() {
   document.querySelectorAll('.key.is-active').forEach(key => key.classList.remove('is-active'));
 }
 function audioError() {
-  $('#audio-status').textContent = 'Sound couldn’t start. Check your connection and sound settings, then tap a key or Listen to try again.';
+  $('#audio-status').textContent = audioBlocked
+    ? 'Tap anywhere to enable sound'
+    : 'Sound couldn’t start. Check your connection and sound settings, then tap a key or Listen to try again.';
 }
+document.addEventListener('click', () => {
+  if (!audioBlocked || !dialog.open || closingTimer) return;
+  unlockAudio().then(() => {
+    if (dialog.open) $('#audio-status').textContent = 'Sound enabled. Tap a key to play.';
+  }).catch(audioError);
+}, true);
+reducedMotion.addEventListener('change', () => {
+  if (reducedMotion.matches) { resetReaction(); $('#notes').replaceChildren(); }
+});
 $('#play').addEventListener('click', async () => {
   if (sampleWanted) { stopAudio(); $('#audio-status').textContent = ''; return; }
   const inst = current, opening = session, request = ++sampleRequest;
@@ -361,7 +488,10 @@ $('#play').addEventListener('click', async () => {
 });
 async function playKey(index) {
   const inst = current, opening = session, epoch = audioEpoch;
-  if (!inst || !dialog.open || index < 0 || index > 7) return;
+  if (!inst || !dialog.open || closingTimer || index < 0 || index > 7) return;
+  hasPlayedKey = true;
+  $('#key-help').hidden = true;
+  if (!reducedMotion.matches && detailView) kickSpring(inst.id, index);
   const key = $(`[data-note="${index}"]`);
   key.classList.add('is-active');
   clearTimeout(key.flash);
@@ -372,7 +502,11 @@ async function playKey(index) {
     await unlockAudio();
     const { buffer, offset } = await getBuffer(inst);
     if (opening !== session || epoch !== audioEpoch || !dialog.open) return;
-    if (voices.size >= 8) voices.values().next().value.source.stop();
+    if (voices.size >= 8) {
+      const oldest = voices.values().next().value;
+      oldest.source.stop(); oldest.source.disconnect(); oldest.gain.disconnect();
+      voices.delete(oldest);
+    }
     const rate = rateFor(inst.id, index);
     const duration = Math.min(inst.id === 'rebana-ubi' ? .38 : .65, (buffer.duration - offset) / rate);
     if (duration < .02) throw new Error('Sample is silent');
@@ -385,13 +519,15 @@ $('#keys').addEventListener('click', event => {
   if (key) playKey(Number(key.dataset.note));
 });
 addEventListener('keydown', event => {
-  if (!dialog.open || event.altKey || event.ctrlKey || event.metaKey || event.repeat) return;
+  if (!dialog.open || closingTimer || event.altKey || event.ctrlKey || event.metaKey || event.repeat) return;
+  if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+    event.preventDefault();
+    switchInstrument(event.key === 'ArrowLeft' ? -1 : 1);
+    return;
+  }
   if (/^[1-8]$/.test(event.key)) { event.preventDefault(); playKey(Number(event.key) - 1); }
   if (event.target !== $('#detail-model') || !detailView) return;
-  const { holder, camera, controls } = detailView;
-  if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
-    event.preventDefault(); holder.rotation.y += event.key === 'ArrowLeft' ? -.15 : .15;
-  }
+  const { camera, controls } = detailView;
   if (['+', '=', '-'].includes(event.key)) {
     event.preventDefault();
     camera.position.multiplyScalar(event.key === '-' ? 1.1 : .9);
@@ -400,3 +536,4 @@ addEventListener('keydown', event => {
   }
 });
 document.addEventListener('visibilitychange', () => { if (document.hidden) stopAudio(); });
+

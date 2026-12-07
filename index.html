@@ -48,7 +48,10 @@
     <div class="detail-top"><a class="brand" href="#alat">◎ Gema</a><button id="back" type="button">Back to the gallery <span aria-hidden="true">Esc</span></button></div>
     <div class="detail-layout">
       <div class="detail-display">
-        <div id="detail-model" class="model-view" tabindex="0" aria-label="3D instrument. Drag to rotate, scroll or pinch to zoom. Arrow keys turn; plus and minus zoom."></div>
+        <div id="detail-model" class="model-view" tabindex="0" aria-label="3D instrument. Drag to rotate, scroll or pinch to zoom. Left and right arrows switch instruments; plus and minus zoom."></div>
+        <div class="floor-shadow" aria-hidden="true"></div>
+        <button id="previous" class="switch-instrument previous" type="button" aria-label="Previous instrument">‹</button>
+        <button id="next" class="switch-instrument next" type="button" aria-label="Next instrument">›</button>
         <div class="spotlight" aria-hidden="true"></div>
         <div class="plinth" aria-hidden="true"></div>
         <div id="notes" class="notes" aria-hidden="true"></div>
@@ -67,7 +70,7 @@
       </aside>
     </div>
     <section class="keyboard" aria-label="Play the instrument">
-      <div class="keyboard-heading"><h3>Make an echo</h3><p id="key-help">Press 1–8 on your keyboard, or tap a key.</p></div>
+      <div class="keyboard-heading"><h3>Make an echo</h3><p>Keyboard or tap <span id="key-help">· Press 1 to 8</span></p></div>
       <div id="keys" class="keys"></div>
       <p class="tuning-note">Pitched excerpts of the sample; an invitation to play, not a traditional tuning.</p>
     </section>
@@ -76,3 +79,4 @@
   <script src="app.js" defer></script>
 </body>
 </html>
+

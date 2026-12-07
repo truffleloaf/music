@@ -6,4 +6,38 @@ dialog{width:min(1180px,calc(100% - 40px));max-height:calc(100dvh - 40px);paddin
 @media(min-width:1450px){.alcove{height:410px}.gallery-art{width:110px;top:120px}.showcase{padding-right:85px}}
 @media(max-width:1000px){.top,main,footer{width:calc(100% - 40px)}.gallery{gap:18px}.showcase{padding-right:42px}.gallery-art{width:76px}.alcove{height:320px}.nameplate{font-size:1rem}.detail-layout{gap:20px}.info-panel{padding:20px}.detail-art{width:85px;margin-left:14px}.museum-note{gap:20px}.collection-heading{align-items:start}.collection-heading p{max-width:34ch}}
 @media(max-width:700px){.header-note{display:none}.top{height:72px}.intro{padding-top:40px}h1{font-size:5.4rem}h1 span{font-size:1.7rem}.intro>p:last-of-type{font-size:.95rem}.desktop-break{display:none}.collection-heading{display:block;margin-bottom:24px}.collection-heading p{max-width:none;margin-top:5px}.gallery{grid-template-columns:1fr;gap:34px;max-width:420px;margin:auto}.showcase{padding-right:88px}.alcove{height:380px}.gallery-art{width:112px;top:115px}.exhibit-copy{padding-top:17px}.exhibit-copy>p:last-child{max-width:none}.museum-note{grid-template-columns:35px 1fr;padding:22px 18px;gap:18px}.museum-note .making{grid-column:1/-1;border:0;border-top:1px solid #90764b66;padding:15px 0 0}.seal{width:30px;height:30px;font-size:1.5rem}footer{display:block;font-size:.75rem}footer span{display:block}dialog{width:calc(100% - 16px);max-height:calc(100dvh - 16px);padding:16px}.detail-top{gap:8px}.detail-top .brand{font-size:1.5rem}#back{padding:9px 10px;font-size:.8rem}#back span{display:none}.detail-layout{grid-template-columns:1fr;padding:20px 0;gap:18px}.detail-display{min-height:360px}.info-panel{width:100%}.detail-art{width:100px}.keyboard-heading{display:block}.keyboard-heading p{margin-top:3px}.keys{gap:3px;padding:5px}.key{min-height:78px}.keyboard-heading h3{font-size:1.8rem}.tuning-note{font-size:.75rem}.info-panel h2{font-size:2.8rem}}
-@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{transition:none!important}.alcove:hover .gallery-model,.alcove:focus-visible .gallery-model{transform:none}.music-note{animation:note-fade .5s ease-out forwards}@keyframes note-fade{from{opacity:1}to{opacity:0}}}
+/* Interaction polish uses the existing gallery and detail layout. */
+dialog{--accent:#c9a24b}
+dialog[data-instrument="sompoton"]{--accent:#9cab7d}
+dialog[data-instrument="rebana-ubi"]{--accent:#c67d60}
+dialog[open]{animation:detail-enter .24s ease-out both}
+dialog.is-closing{animation:detail-leave .2s ease-in both;pointer-events:none}
+dialog::backdrop{animation:backdrop-enter .24s ease-out both}
+dialog.is-closing::backdrop{animation:backdrop-leave .2s ease-in both}
+@keyframes detail-enter{from{opacity:0;transform:translateY(8px) scale(.985)}to{opacity:1;transform:none}}
+@keyframes detail-leave{to{opacity:0;transform:translateY(6px) scale(.99)}}
+@keyframes backdrop-enter{from{opacity:0}to{opacity:1}}
+@keyframes backdrop-leave{to{opacity:0}}
+.detail-display{box-shadow:inset 0 0 0 6px #17110d,inset 0 0 0 7px #c9a24b26}
+.floor-shadow{position:absolute;z-index:2;pointer-events:none;bottom:70px;left:28%;width:44%;height:18px;border-radius:50%;background:#090603;filter:blur(9px);opacity:.6}
+.info-panel{border-top:3px solid var(--accent);outline:1px solid #c9a24b55;outline-offset:4px}
+.info-panel h2{border-bottom:1px solid #a0875633;padding-bottom:10px}
+.switch-instrument{position:absolute;z-index:6;top:48%;display:grid;place-items:center;width:48px;height:48px;padding:0;border-radius:50%;background:#17110dc9;color:var(--accent);font:2rem Georgia,serif;line-height:1;touch-action:manipulation}
+.previous{left:12px}.next{right:12px}
+#back,#play{min-height:44px;touch-action:manipulation}
+#key-help{display:inline-block;color:var(--gold);animation:key-hint 2s ease-in-out infinite}
+#key-help[hidden]{display:none}
+@keyframes key-hint{50%{opacity:.55}}
+.key,.key.is-active,.key:active{background:linear-gradient(90deg,#e1d2b2,#fff2d7 55%,#e6d7b7)}
+.key{box-shadow:inset 0 0 0 90px #c9a24b00;transition:box-shadow .24s ease-out,transform .14s ease-out,border-color .14s;touch-action:manipulation}
+.key.is-active,.key:active{box-shadow:inset 0 0 0 90px #c9a24b;transition-duration:.045s;border-bottom-width:5px;border-bottom-color:#9a772e}
+.music-note{font-size:1.7rem}
+@media(max-width:700px){.keys{gap:2px;padding:3px}.key{min-height:90px}.switch-instrument{width:48px;height:48px}.keyboard{margin-inline:-6px}.detail-art{width:84px}.info-panel h2{clear:both}}
+@media(prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  *,*::before,*::after{transition:none!important}
+  dialog[open],dialog::backdrop,#key-help{animation:none!important}
+  .alcove:hover .gallery-model,.alcove:focus-visible .gallery-model{transform:none}
+  .music-note{display:none;animation:none}
+}
+
